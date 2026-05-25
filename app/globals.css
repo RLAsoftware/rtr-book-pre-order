@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/*
+  Brand color tokens — see /branding/brand-tokens.md
+  Naming maps design tokens to CSS variables Tailwind uses to generate utilities.
+
+  Design token              → CSS var / Tailwind utility
+  Primary/Off-Black         → --color-off-black        text-off-black, bg-off-black
+  Primary/Off-White/Primary → --color-off-white        text-off-white, bg-off-white
+  Primary/Off-White/Light   → --color-off-white-light  bg-off-white-light
+  Primary/Orange            → --color-orange           text-orange, bg-orange (accent only)
+  Text/primary (#000)       → Tailwind built-in text-black
+*/
+
+@theme {
+  --color-off-black: #171717;
+  --color-off-white: #F0EBE4;
+  --color-off-white-light: #F8F6F2;
+  --color-orange: #E57048;
+}
+
+@theme inline {
+  /* Fonts injected by next/font in app/layout.tsx */
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-mackinac);
+}
+
+body {
+  background: var(--color-off-white-light);
+  color: #000;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}

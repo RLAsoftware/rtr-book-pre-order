@@ -2,6 +2,35 @@
 
 Working project for the **Return to Real** book launch funnel by Ryan Levesque. This directory is where Derick (build owner) develops the **sales page**, **checkout flow**, and **Keap CRM integration**.
 
+## Current status — V1 POC complete (2026-05-25)
+
+The custom Stripe checkout V1 proof of concept is **built and end-to-end validated** against real Stripe test mode (`$1` test purchase completes, charge visible in Stripe Dashboard with correct line items and customer metadata).
+
+**Stack**: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4 + Stripe Node SDK + `@stripe/react-stripe-js` (Payment Element in deferred-intent mode) + `zod` for input validation.
+
+**Where to start reading**:
+- [specs/001-stripe-checkout-poc/spec.md](specs/001-stripe-checkout-poc/spec.md) — feature spec
+- [specs/001-stripe-checkout-poc/plan.md](specs/001-stripe-checkout-poc/plan.md) — implementation plan + project structure
+- [specs/001-stripe-checkout-poc/research.md](specs/001-stripe-checkout-poc/research.md) — architectural decisions (esp. R-01 on Stripe pattern choice)
+- [specs/001-stripe-checkout-poc/tasks.md](specs/001-stripe-checkout-poc/tasks.md) — V1 task list with completion status + final summary
+- [specs/001-stripe-checkout-poc/quickstart.md](specs/001-stripe-checkout-poc/quickstart.md) — local dev + deploy walkthrough
+- [branding/brand-tokens.md](branding/brand-tokens.md) — typography + color tokens
+
+**V1 source code**:
+- `app/checkout/` — checkout page + components (Tier/Addon selectors, Contact/Shipping/Payment sections, OrderSummary)
+- `app/return/` — confirmation page
+- `app/api/catalog/` — diagnostic catalog endpoint
+- `app/api/checkout-session/` — POST endpoint that validates selection and creates PaymentIntent
+- `lib/stripe/` — catalog fetch, server SDK singleton, PaymentIntent creator
+- `lib/us-states.ts` — shared between UI dropdown and zod validator
+- `lib/types.ts`, `lib/env.ts`, `lib/selection.ts` — typing, env validation, helpers
+
+**Deferred to V2 / launch prep**: Vercel deploy, Apple Pay/Google Pay smoke (needs HTTPS), webhook handler + order DB, Keap CRM sync, custom email receipts, per-IP rate limit, vitest unit tests, live-mode product recreation. See tasks.md "V1 POC — Final Summary" for the full table.
+
+**Git state**: branch `001-stripe-checkout-poc`. All V1 code + Spec Kit artifacts are currently uncommitted.
+
+> **Note for future contributors**: parts of this document below pre-date V1 build (e.g., the "Tech stack — NOT YET DECIDED" section recommends Shopify, which was dropped in favor of WordPress sales page + custom Stripe checkout). Treat the Current status section above as the source of truth for what's actually in the repo; treat the Product/SKU structure, fulfillment, Keap, and open-questions sections as still-canonical business context. The remaining stale platform paragraphs are kept for historical context until the doc is refactored.
+
 ## Hard constraints
 
 - **2026-06-30** — Pre-orders must be live and able to take money.
@@ -52,19 +81,35 @@ Do **not** assume a subdirectory setup (e.g., `ryanlevesque.net/shop/`) — that
 
 ## Product/SKU structure
 
-Five tiers. Each is a distinct product/variant (cleanest reporting + export):
+**Source of truth for both Stripe test mode AND Stripe live mode.** The same product names, SKUs, and metadata are recreated in both modes. Only the unit price differs (test = `$1.00` for verification; live = real launch prices). Each is a distinct Stripe Product (not a variant) so reporting and exports stay clean.
 
-| Tier | Suggested SKU |
-|---|---|
-| Launch bundle only | `RTR-BUNDLE-1` |
-| Launch bundle + 10 hardbacks | `RTR-HC-10` |
-| Launch bundle + 25 hardbacks | `RTR-HC-25` |
-| Launch bundle + 50 hardbacks | `RTR-HC-50` |
-| Launch bundle + 100 hardbacks | `RTR-HC-100` |
+Our checkout code (`lib/stripe/catalog.ts`) filters Stripe Products by `metadata.category` and identifies tiers by `metadata.sku`. **A Product missing or misspelling these metadata fields will not appear on the checkout page** — it gets silently skipped with a warning in the dev-server log. Add it to the wrong mode and the live or test checkout silently won't see it either.
 
-- **100+** and multi-location/event orders → inquiry/draft-order workflow, not instant checkout.
-- High-ticket inquiry routes → existing application/inquiry flows, not instant checkout.
-- Do **not** overbuild a custom quantity selector unless trivial. Discrete SKUs are simpler for reporting and export.
+### Mandatory bundle tier Products (5) — one is required per checkout
+
+| Product Name (exact, used in receipts) | `metadata.category` | `metadata.sku` |
+|---|---|---|
+| Launch bundle only | `tier` | `RTR-BUNDLE-1` |
+| Launch bundle + 10 hardbacks | `tier` | `RTR-HC-10` |
+| Launch bundle + 25 hardbacks | `tier` | `RTR-HC-25` |
+| Launch bundle + 50 hardbacks | `tier` | `RTR-HC-50` |
+| Launch bundle + 100 hardbacks | `tier` | `RTR-HC-100` |
+
+### Optional secondary add-on Products (3) — zero or one per checkout
+
+| Product Name (exact, used in receipts) | `metadata.category` | `metadata.sku` |
+|---|---|---|
+| RTR Agency | `addon` | `RTR-ADDON-AGENCY` |
+| Ryan Mastermind | `addon` | `RTR-ADDON-MASTERMIND` |
+| Ryan 101 VIP | `addon` | `RTR-ADDON-VIP101` |
+
+### Rules for every Product (test and live)
+
+- **Pricing model**: Standard pricing. **Recurring**: One-time (not subscription). **Currency**: USD. **Active**: yes.
+- **Metadata is case-sensitive**: keys must be exactly `category` and `sku` (lowercase). Values exactly `tier` / `addon` (lowercase) and `RTR-...` (uppercase prefix as shown).
+- **`metadata.sku` is REQUIRED for tiers** — the URL pre-select (`/checkout?tier=RTR-HC-25`) and tier-rank sorting depend on it.
+- **`metadata.sku` is optional but recommended for add-ons** — used for stable downstream Keap tagging and CSV reporting; the code falls back to product name if missing.
+- **Out-of-scope routing**: 100+ unit orders, multi-location/event orders, and any high-ticket inquiry path → existing application/inquiry flows, not instant checkout. Do **not** overbuild a quantity selector beyond the discrete SKUs above.
 
 ## Launch fulfillment model
 
@@ -81,7 +126,7 @@ Five tiers. Each is a distinct product/variant (cleanest reporting + export):
 
 The tech-lead brief does not specify Keap APIs/flows — Derick owns this design. Things to plan for whichever checkout platform is chosen:
 
-- Capture buyer on form submit / order paid → push contact to Keap with tier tag (`RTR-BUNDLE-1`, `RTR-HC-10`, etc.).
+- Capture buyer on form submit / order paid → push contact to Keap with tier tag (`RTR-BUNDLE-1`, `RTR-HC-10`, etc.) and add-on tag if present (`RTR-ADDON-AGENCY`, `RTR-ADDON-MASTERMIND`, `RTR-ADDON-VIP101`).
 - Decide event source of truth: webhook from checkout platform (Shopify order/paid, Stripe `checkout.session.completed`, Woo `order.paid`) → Keap REST/XML-RPC API.
 - Tag strategy for: pre-order placed, paid, refunded, fulfilled, tier-specific upsells.
 - Pixel/analytics: confirm where pixels fire (Shopify thank-you page vs. WordPress conversion page) and whether Keap web tracking is needed in parallel.
@@ -116,4 +161,7 @@ These are not Claude's to answer — they belong to Richard / Derick / Tylene. S
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
+at `specs/001-stripe-checkout-poc/plan.md`. Companion artifacts:
+`spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`
+in the same directory.
 <!-- SPECKIT END -->
