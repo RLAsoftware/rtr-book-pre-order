@@ -62,3 +62,14 @@ export const US_STATE_CODES: ReadonlyArray<string> = US_STATES.map(
 );
 
 export const US_ZIP_REGEX = /^\d{5}(-\d{4})?$/;
+
+const STATE_NAME_BY_CODE: Record<string, string> = Object.fromEntries(
+  US_STATES.map((s) => [s.code, s.name]),
+);
+
+// Keap REST rejects two-letter state codes for SHIPPING.region; it wants the
+// full state name (e.g. "Texas", not "TX"). Returns the input untouched if
+// it's already a name or unrecognised so we never silently break.
+export function stateCodeToName(codeOrName: string): string {
+  return STATE_NAME_BY_CODE[codeOrName.toUpperCase()] ?? codeOrName;
+}

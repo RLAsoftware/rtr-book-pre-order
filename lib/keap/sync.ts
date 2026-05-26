@@ -3,6 +3,7 @@ import { applyTagToContact, upsertContactByEmail } from "@/lib/keap/client";
 import { addonTagId, tierTagId } from "@/lib/keap/tags";
 import type { SyncIntent } from "@/lib/webhook/stripe-event-handler";
 import type { KeapUpsertContactRequest } from "@/lib/keap/types";
+import { stateCodeToName } from "@/lib/us-states";
 
 export interface SyncResult {
   contactId: number;
@@ -21,7 +22,7 @@ export async function runSync(intent: SyncIntent): Promise<SyncResult> {
         line1: intent.shipping.line1,
         ...(intent.shipping.line2 ? { line2: intent.shipping.line2 } : {}),
         locality: intent.shipping.city,
-        region: intent.shipping.state,
+        region: stateCodeToName(intent.shipping.state),
         postal_code: intent.shipping.postalCode,
         country_code: intent.shipping.country === "US" ? "USA" : intent.shipping.country,
       },
