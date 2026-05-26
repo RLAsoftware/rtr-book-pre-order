@@ -41,3 +41,30 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# skills system — commit .agents/ (canonical content) + skills-lock.json,
+# gitignore the symlink mirrors (regenerate via `npx skills add ...`).
+/skills/
+/.claude/skills/
+/.codebuddy/
+/.commandcode/
+/.continue/
+/.crush/
+/.factory/
+/.goose/
+/.junie/
+/.kilocode/
+/.kiro/
+/.kode/
+/.mcpjam/
+/.mux/
+/.neovate/
+/.openhands/
+/.pi/
+/.pochi/
+/.qoder/
+/.qwen/
+/.roo/
+/.trae/
+/.windsurf/
+/.zencoder/
