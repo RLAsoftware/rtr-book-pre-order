@@ -3,6 +3,21 @@ import { stripe } from "@/lib/stripe/server";
 import { fetchCatalog, type Addon } from "@/lib/stripe/catalog";
 import type { CreateSessionRequest, CreateSessionResponse } from "@/lib/types";
 
+// Split a single-field full name into (given, family) for downstream systems
+// that require them separately (Keap REST `given_name`/`family_name`). Last
+// whitespace-separated token is treated as family name; everything before it
+// is given name. Single-token names (e.g. "Cher") yield empty family name.
+function splitFullName(full: string): { firstName: string; lastName: string } {
+  const trimmed = full.trim().replace(/\s+/g, " ");
+  if (!trimmed) return { firstName: "", lastName: "" };
+  const parts = trimmed.split(" ");
+  if (parts.length === 1) return { firstName: parts[0], lastName: "" };
+  return {
+    firstName: parts.slice(0, -1).join(" "),
+    lastName: parts[parts.length - 1],
+  };
+}
+
 /**
  * Thrown when a client-supplied Price ID is not found in the current
  * Stripe catalog. Triggers a 422 from the route handler.
@@ -39,6 +54,7 @@ export async function createPaymentIntent(
   }
 
   const totalCents = tier.unitAmountCents + (addon?.unitAmountCents ?? 0);
+  const { firstName, lastName } = splitFullName(input.contact.fullName);
 
   // Find-or-create a Stripe Customer by email so the Dashboard's Customer
   // column populates and repeat buyers don't create duplicate Customer
@@ -79,6 +95,8 @@ export async function createPaymentIntent(
     shipping: shippingForStripe,
     metadata: {
       contact_full_name: input.contact.fullName,
+      buyer_first_name: firstName,
+      buyer_last_name: lastName,
       contact_email: input.contact.email,
       contact_phone: input.contact.phone,
       tier_sku: tier.sku,

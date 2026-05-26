@@ -161,7 +161,10 @@ These are not Claude's to answer — they belong to Richard / Derick / Tylene. S
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/001-stripe-checkout-poc/plan.md`. Companion artifacts:
+at `specs/002-keap-crm-integration/plan.md`. Companion artifacts:
 `spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`
 in the same directory.
+
+Previous feature for historical reference:
+`specs/001-stripe-checkout-poc/plan.md` (V1 POC — merged to master).
 <!-- SPECKIT END -->

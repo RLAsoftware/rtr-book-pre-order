@@ -261,7 +261,7 @@ function FormBody({
       </section>
 
       {/* RIGHT COLUMN — order summary */}
-      <aside className="space-y-6 rounded-lg bg-white p-6 ring-1 ring-black/5">
+      <aside className="space-y-6 rounded-lg bg-white p-6 ring-1 ring-black/5 lg:sticky lg:top-6 lg:self-start">
         <TierSelector
           tiers={catalog.tiers}
           selectedPriceId={tierPriceId}
