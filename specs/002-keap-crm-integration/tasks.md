@@ -60,7 +60,7 @@ description: "Task list for 002-keap-crm-integration"
 - [X] T012 [US1] Create `lib/keap/sync.ts` — orchestrator `runSync(intent)`: calls `upsertContactByEmail` → `applyTagToContact` (tier) → `applyTagToContact` (addon when present); returns `{ contactId }` on success or throws (caller decides how to surface)
 - [X] T013 [US1] Create `app/api/stripe/webhook/route.ts` — reads raw body via `req.text()`, verifies signature, routes `payment_intent.succeeded` through `eventToSyncIntent` + `runSync`, returns 200/400/5xx per [contracts/stripe-webhook.md](contracts/stripe-webhook.md) response-code matrix; uses `redactErrorForLog` for all error logs
 - [X] T014 [US1] Integration test `tests/integration/webhook-route.test.ts` — POSTs a signed fixture event to the route handler in-process with `fetch` stubbed to return canned Keap responses; asserts 200 on happy path; asserts 5xx on Keap failure; asserts 400 on bad signature; asserts a second POST of the same event still calls Keap (we rely on Keap's idempotency, not our own)
-- [ ] T015 [US1] ⏸ **Blocked on user-provided credentials.** Manual end-to-end per [quickstart.md](quickstart.md) §5: place one Stripe-test-mode purchase per tier (5 total), plus one with each add-on (3 total). For each, verify in Keap (contact present, correct tag(s), automation history shows the trigger fired) and verify the follow-up email arrives in the buyer inbox. Needs: `STRIPE_WEBHOOK_SECRET` from `stripe listen`, `KEAP_SERVICE_ACCOUNT_KEY` from Derick, 8 Keap tags created in Keap with their IDs in `.env.local`.
+- [~] T015 [US1] **Partially done — one tier+addon verified in production 2026-05-26.** Manual end-to-end per [quickstart.md](quickstart.md) §5: place one Stripe-test-mode purchase per tier (5 total), plus one with each add-on (3 total). Verified: `tech+bookpre2@rlassociatesllc.com` (tier `RTR-BUNDLE-1` + add-on `RTR-ADDON-AGENCY`) → Keap contact `2071207` with tag `38239` applied, `CA` correctly resolved to `California`. Full 8-purchase rehearsal still pending — blocked on the 8 distinct Keap tags being created (currently all 8 `KEAP_TAG_*` env vars point at placeholder `38239`).
 
 **Checkpoint**: US1 fully functional.
 
@@ -74,7 +74,7 @@ description: "Task list for 002-keap-crm-integration"
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Confirm via code review of `app/api/stripe/webhook/route.ts` (T013) that Keap failures return 5xx with a meaningful error in the response body, and that the response code matches what Stripe Dashboard surfaces; no extra implementation work beyond T013
+- [X] T016 [US2] Confirm via code review of `app/api/stripe/webhook/route.ts` (T013) that Keap failures return 5xx with a meaningful error in the response body, and that the response code matches what Stripe Dashboard surfaces; no extra implementation work beyond T013. **Confirmed**: route returns 500 for transient KeapApiError and 502 for non-transient; integration test `tests/integration/webhook-route.test.ts` asserts both paths.
 - [ ] T017 [US2] Manual end-to-end per [quickstart.md](quickstart.md) §6–§7: (a) replay a successful delivery via `stripe events resend <evt_id>`, confirm no duplicate side effects in Keap; (b) corrupt `KEAP_SERVICE_ACCOUNT_KEY`, place a purchase, confirm the buyer still sees `/return`, confirm Stripe Dashboard shows the failed delivery with our 5xx error in the response body, restore the key, click Resend in Stripe Dashboard, confirm the next delivery succeeds and the buyer is in Keap with the right tag
 
 **Checkpoint**: US2 verified.
@@ -89,7 +89,7 @@ description: "Task list for 002-keap-crm-integration"
 
 ### Implementation for User Story 3
 
-- [ ] T018 [US3] Create `branding/keap-tags.md` — one-pager listing the eight tags (suggested Keap display name, SKU mapping, env-var name, one-line description of what triggering the tag means for the follow-up sequence). Update `CLAUDE.md` "Keap integration notes" section to link to this doc
+- [X] T018 [US3] Create `branding/keap-tags.md` — one-pager listing the eight tags (suggested Keap display name, SKU mapping, env-var name, one-line description of what triggering the tag means for the follow-up sequence). Update `CLAUDE.md` "Keap integration notes" section to link to this doc. **Done**: file follows WGS / "6th Division" convention with CID `13703`.
 - [ ] T019 [US3] Manual handover test per [spec.md](spec.md) US3 independent test: walk a Keap operator (or stand-in) through `branding/keap-tags.md`, confirm they can locate all 8 tags by name in Keap, confirm a stub Keap automation per tag fires during a real test purchase per tier and per add-on
 
 **Checkpoint**: US3 complete.
@@ -98,7 +98,7 @@ description: "Task list for 002-keap-crm-integration"
 
 ## Phase 6: Polish
 
-- [ ] T020 [P] Update `CLAUDE.md`: remove the open question about Keap edition/API (resolved by spec 002); add a one-paragraph "Keap integration notes" pointer to `branding/keap-tags.md` and `specs/002-keap-crm-integration/`; remove the stale "Tech stack — NOT YET DECIDED" preamble
+- [X] T020 [P] Update `CLAUDE.md`: remove the open question about Keap edition/API (resolved by spec 002); add a one-paragraph "Keap integration notes" pointer to `branding/keap-tags.md` and `specs/002-keap-crm-integration/`; remove the stale "Tech stack — NOT YET DECIDED" preamble. **Done**: CLAUDE.md rewritten 2026-05-26.
 - [ ] T021 Pre-merge end-to-end rehearsal per [quickstart.md](quickstart.md) §8 checklist — run every item from the checklist; sign off before merging
 
 ---

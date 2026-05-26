@@ -10,7 +10,7 @@ Two features built, tested, and deployed.
 
 End-to-end validated against Stripe test mode. $1 test purchase completes; charge visible in Stripe Dashboard with correct line items, customer metadata, and shipping address.
 
-### V2 — Keap CRM integration (branch `002-keap-crm-integration`, deployed 2026-05-26)
+### V2 — Keap CRM integration (merged to `main` + deployed 2026-05-26)
 
 On every successful `payment_intent.succeeded` Stripe webhook, the buyer is pushed to Keap Classic via REST and tagged so the configured Keap automation fires the follow-up email.
 
